@@ -1,8 +1,31 @@
+<div align="center">
+
 # VolumeTierHook
 
-A Uniswap v4 hook that gives traders volume-based fee discounts. Each pool using the hook tracks cumulative swap volume per trader address, and when a trader's volume crosses one of three configured thresholds, every subsequent swap is charged a lower fee via v4's dynamic-fee override in `beforeSwap`. Thresholds and tier fees are set once per pool, before pool initialization.
+**A Uniswap v4 hook giving traders cumulative volume-based dynamic fee discounts.**
 
-Built and verified against pinned upstream commits: [v4-core `a7cf038`](https://github.com/Uniswap/v4-core/tree/a7cf038cd568801a79a9b4cf92cd5b52c95c8585) and [v4-periphery `eeb3eff`](https://github.com/Uniswap/v4-periphery/tree/eeb3eff28dd5f5f17aa94180fa3610ff59b0e1c8), the commit pair the official v4-template ecosystem builds against. (v4-core's only release tag, `v4.0.0`, predates the current hook API and does not compile against today's BaseHook; v4-periphery has no release tags.)
+![Solidity](https://img.shields.io/badge/Solidity-Uniswap_v4-0F172A?style=flat-square&logo=solidity&logoColor=38BDF8)
+![Foundry](https://img.shields.io/badge/Framework-Foundry-0F172A?style=flat-square)
+![Hook](https://img.shields.io/badge/Hook-beforeSwap_Dynamic_Fee-0F172A?style=flat-square)
+
+[How it works](#how-it-works) · [Limitations](#limitations) · [Build & test](#build-and-test) · [Gas](#gas) · [Design decisions](#design-decisions) · [Layout](#layout)
+
+</div>
+
+---
+
+Each pool using `VolumeTierHook` tracks cumulative swap volume per trader address. Once a trader's volume crosses one of three configured thresholds, every subsequent swap receives a lower fee via Uniswap v4's dynamic-fee override in `beforeSwap`. Thresholds and tier fees are configured once per pool before initialization.
+
+```mermaid
+flowchart LR
+    C["setTierConfig(poolKey, config)"] --> I["Pool Initialize<br/>afterInitialize guard"]
+    I --> S["Trader Swap<br/>hookData = trader"]
+    S --> B["beforeSwap()<br/>lookup prior cumulative volume"]
+    B --> F["Return Tier Fee<br/>OVERRIDE_FEE_FLAG"]
+    B --> V["Credit |amountSpecified|<br/>for future swaps"]
+```
+
+Built and verified against pinned upstream commits: [v4-core `a7cf038`](https://github.com/Uniswap/v4-core/tree/a7cf038cd568801a79a9b4cf92cd5b52c95c8585) and [v4-periphery `eeb3eff`](https://github.com/Uniswap/v4-periphery/tree/eeb3eff28dd5f5f17aa94180fa3610ff59b0e1c8), the commit pair the official v4-template ecosystem builds against. (v4-core's only release tag, `v4.0.0`, predates the current hook API and does not compile against today's `BaseHook`; v4-periphery has no release tags.)
 
 ## How it works
 
